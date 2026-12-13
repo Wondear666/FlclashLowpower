@@ -19,6 +19,7 @@ class SetupAction extends _$SetupAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
   Timer? _runtimeTimer;
+  bool _isForeground = true;
   final _setupScheduler = SerialTaskScheduler();
   final _listenerScheduler = SerialTaskScheduler();
   _RunRequest? _latestRunRequest;
@@ -28,10 +29,34 @@ class SetupAction extends _$SetupAction {
 
   @override
   void build() {
+    if (system.isAndroid) {
+      final lifecycleState = WidgetsBinding.instance.lifecycleState;
+      _isForeground =
+          lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
+    }
     ref.onDispose(() {
       _runtimeTimer?.cancel();
       _runtimeTimer = null;
     });
+  }
+
+  void setForeground(bool isForeground) {
+    if (!system.isAndroid || _isForeground == isForeground) {
+      return;
+    }
+    _isForeground = isForeground;
+    if (!isForeground) {
+      _runtimeTimer?.cancel();
+      _runtimeTimer = null;
+      return;
+    }
+    if (_isRunning && _runtimeTimer == null) {
+      _refreshRunningState();
+      _runtimeTimer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _refreshRunningState(),
+      );
+    }
   }
 
   SetupParams get _setupParams {
@@ -68,6 +93,9 @@ class SetupAction extends _$SetupAction {
     }
 
     _startTime ??= DateTime.now();
+    if (!_isForeground) {
+      return;
+    }
     _refreshRunningState();
     _runtimeTimer = Timer.periodic(
       const Duration(seconds: 1),

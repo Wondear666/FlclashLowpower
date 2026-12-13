@@ -316,6 +316,8 @@ abstract class SharedState with _$SharedState {
     required String stopTip,
     required String startTip,
     required String currentProfileName,
+    @Default('') String proxyName,
+    @Default('rule') String proxyMode,
     required String stopText,
     required bool onlyStatisticsProxy,
     @Default(true) bool showStopAction,

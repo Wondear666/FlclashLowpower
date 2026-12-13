@@ -67,8 +67,13 @@ fun Service.startForeground(notification: Notification) {
             channel = NotificationChannel(
                 GlobalState.NOTIFICATION_CHANNEL,
                 getString(R.string.service_channel_name),
-                NotificationManager.IMPORTANCE_LOW,
-            )
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                setSound(null, null)
+                enableVibration(false)
+                enableLights(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
             manager?.createNotificationChannel(channel)
         }
     }

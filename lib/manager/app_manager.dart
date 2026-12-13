@@ -29,7 +29,10 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.listenManual(checkIpProvider, (prev, next) {
-      if (prev != next && next.isInit && next.containsDetection) {
+      if (!system.isAndroid &&
+          prev != next &&
+          next.isInit &&
+          next.containsDetection) {
         ref.read(networkDetectionProvider.notifier).startCheck();
       }
     });
@@ -74,15 +77,22 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     commonPrint.log('$state');
+    if (system.isAndroid) {
+      ref
+          .read(setupActionProvider.notifier)
+          .setForeground(state == AppLifecycleState.resumed);
+    }
     if (state == AppLifecycleState.resumed) {
       permissions.check(ref.read);
       render?.resume();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
-          return;
-        }
-        ref.read(setupActionProvider.notifier).tryCheckIp();
-      });
+      if (!system.isAndroid) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) {
+            return;
+          }
+          ref.read(setupActionProvider.notifier).tryCheckIp();
+        });
+      }
     }
   }
 

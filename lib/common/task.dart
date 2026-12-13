@@ -194,7 +194,7 @@ Future<({String yaml, String md5})> _makeRealProfileTask(
   rawConfig['tun']['route-address'] = realPatchConfig.tun.routeAddress;
   rawConfig['tun']['auto-route'] = realPatchConfig.tun.autoRoute;
   rawConfig['geodata-loader'] = realPatchConfig.geodataLoader.name;
-  rawConfig['geo-auto-update'] = realPatchConfig.geoAutoUpdate;
+  rawConfig['geo-auto-update'] = false;
   rawConfig['geo-update-interval'] = realPatchConfig.geoUpdateInterval;
   if (rawConfig['sniffer']?['sniff'] != null) {
     for (final value in (rawConfig['sniffer']?['sniff'] as Map).values) {
@@ -296,9 +296,42 @@ Future<({String yaml, String md5})> _makeRealProfileTask(
   if (data.proxyGroups.isNotEmpty) {
     rawConfig['proxy-groups'] = data.proxyGroups;
   }
+  _normalizeLowPowerProxyGroups(rawConfig);
   rawConfig['rules'] = rules;
   final yaml = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
   return (yaml: yaml, md5: yaml.toMd5());
+}
+
+void _normalizeLowPowerProxyGroups(Map rawConfig) {
+  final rawGroups = rawConfig['proxy-groups'];
+  if (rawGroups is! List) {
+    return;
+  }
+  rawConfig['proxy-groups'] = rawGroups.map((item) {
+    final Map<String, dynamic> groupMap;
+    if (item is ProxyGroup) {
+      groupMap = Map<String, dynamic>.from(item.toJson());
+    } else if (item is Map) {
+      groupMap = Map<String, dynamic>.from(item);
+    } else {
+      return item;
+    }
+    final type = groupMap['type']?.toString().trim().toLowerCase();
+    if (type == 'url-test' || type == 'fallback') {
+      final rawInterval = groupMap['interval'];
+      final parsedInterval = switch (rawInterval) {
+        final int value => value,
+        final num value => value.toInt(),
+        final String value => int.tryParse(value.trim()),
+        _ => null,
+      };
+      if (parsedInterval == null || parsedInterval < 600) {
+        groupMap['interval'] = 600;
+      }
+      groupMap['lazy'] = true;
+    }
+    return groupMap;
+  }).toList();
 }
 
 Future<List<String>> shakingProfileTask(

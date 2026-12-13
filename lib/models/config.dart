@@ -28,6 +28,15 @@ const defaultBypassDomain = [
   '192.168.*',
 ];
 
+const defaultAcceptList = [
+  'com.android.chrome',
+  'com.twitter.android',
+  'com.google.android.gms',
+  'com.google.android.gsf',
+  'com.android.vending',
+  'com.google.android.googlequicksearchbox',
+];
+
 const defaultAppSettingProps = AppSettingProps();
 const defaultVpnProps = VpnProps();
 const defaultAuthenticationProps = AuthenticationProps();
@@ -77,7 +86,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(true) bool closeConnections,
     @Default(defaultTestUrl) String testUrl,
     @Default(true) bool isAnimateToPage,
-    @Default(true) bool autoCheckUpdate,
+    @Default(false) bool autoCheckUpdate,
     @Default(false) bool showLabel,
     @Default(false) bool disclaimerAccepted,
     @Default(false) bool crashlyticsTip,
@@ -109,9 +118,9 @@ abstract class AppSettingProps with _$AppSettingProps {
 @freezed
 abstract class AccessControlProps with _$AccessControlProps {
   const factory AccessControlProps({
-    @Default(false) bool enable,
-    @Default(AccessControlMode.rejectSelected) AccessControlMode mode,
-    @Default([]) List<String> acceptList,
+    @Default(true) bool enable,
+    @Default(AccessControlMode.acceptSelected) AccessControlMode mode,
+    @Default(defaultAcceptList) List<String> acceptList,
     @Default([]) List<String> rejectList,
     @Default(AccessSortType.none) AccessSortType sort,
     @Default(true) bool isFilterSystemApp,

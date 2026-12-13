@@ -1,3 +1,5 @@
+> **Modified Fork Notice (GPL-3.0):** This repository is a modified Android low-power & Live Updates fork based on [chen08209/FlClash](https://github.com/chen08209/FlClash) `v0.8.98` (modified on 2026-12-13). In compliance with the **GNU General Public License v3.0** ([LICENSE](LICENSE)), all original copyright notices and license terms are preserved intact. See [MODIFICATIONS.md](MODIFICATIONS.md) for the complete list of changes and build instructions.
+
 <div>
 
 [**简体中文**](README_zh_CN.md)

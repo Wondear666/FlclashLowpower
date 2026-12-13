@@ -5,4 +5,6 @@ data class NotificationParams(
     val stopText: String = "STOP",
     val onlyStatisticsProxy: Boolean = false,
     val showStopAction: Boolean = true,
+    val proxyName: String = "",
+    val proxyMode: String = "rule",
 )

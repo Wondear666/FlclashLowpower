@@ -148,9 +148,10 @@ SharedState sharedState(Ref ref) {
   ref.watch(loadedLocaleProvider);
   final currentProfile = ref.watch(
     currentProfileProvider.select(
-      (state) => CurrentProfileSelectorState(
+      (state) => (
         label: state?.label ?? '',
-        selectedMap: state?.selectedMap ?? {},
+        selectedMap: state?.selectedMap ?? const <String, String>{},
+        currentGroupName: state?.currentGroupName,
       ),
     ),
   );
@@ -176,15 +177,24 @@ SharedState sharedState(Ref ref) {
   final clashConfig = ref.watch(
     patchClashConfigProvider.select(
       (state) => (
+        mode: state.mode,
         stack: state.tun.stack.name,
         mixedPort: state.mixedPort,
         routeAddress: state.tun.resolveRouteAddress(networkSetting.routeMode),
       ),
     ),
   );
+  final groups = ref.watch(groupsProvider);
   final vpnSetting = ref.watch(vpnSettingProvider);
   final currentProfileName = currentProfile.label;
   final selectedMap = currentProfile.selectedMap;
+  final proxyMode = clashConfig.mode.name;
+  final proxyName = _resolveActiveProxyName(
+    mode: clashConfig.mode,
+    groups: groups,
+    selectedMap: selectedMap,
+    currentGroupName: currentProfile.currentGroupName,
+  );
   final onlyStatisticsProxy = appSetting.onlyStatisticsProxy;
   final crashlytics = appSetting.crashlytics;
   final testUrl = appSetting.testUrl;
@@ -192,6 +202,8 @@ SharedState sharedState(Ref ref) {
   final port = clashConfig.mixedPort;
   return SharedState(
     currentProfileName: currentProfileName,
+    proxyName: proxyName,
+    proxyMode: proxyMode,
     onlyStatisticsProxy: onlyStatisticsProxy,
     showStopAction: appSetting.showStopAction,
     stopText: currentAppLocalizations.stop,
@@ -229,4 +241,46 @@ bool suspend(Ref ref) {
   final currentSSID = ref.watch(currentSSIDProvider);
   final excludeSSIDs = ref.watch(excludeSSIDsProvider);
   return excludeSSIDs.contains(currentSSID);
+}
+
+String _resolveActiveProxyName({
+  required Mode mode,
+  required List<Group> groups,
+  required Map<String, String> selectedMap,
+  required String? currentGroupName,
+}) {
+  if (mode == Mode.direct) {
+    return 'DIRECT';
+  }
+  Group? targetGroup;
+  if (mode == Mode.global) {
+    targetGroup = groups.getGroup(GroupName.GLOBAL.name);
+  } else {
+    if (currentGroupName != null && currentGroupName.isNotEmpty) {
+      targetGroup = groups.getGroup(currentGroupName);
+    }
+    targetGroup ??= groups
+        .where((g) => g.hidden == false && g.name != GroupName.GLOBAL.name)
+        .firstOrNull;
+  }
+  if (targetGroup == null) {
+    return selectedMap.values.where((v) => v.isNotEmpty).firstOrNull ?? '';
+  }
+  var resolved = targetGroup.getCurrentSelectedName(
+    selectedMap[targetGroup.name] ?? '',
+  );
+  final visited = <String>{targetGroup.name};
+  while (resolved.isNotEmpty && !visited.contains(resolved)) {
+    final nested = groups.getGroup(resolved);
+    if (nested == null) {
+      break;
+    }
+    visited.add(resolved);
+    final next = nested.getCurrentSelectedName(selectedMap[nested.name] ?? '');
+    if (next.isEmpty) {
+      break;
+    }
+    resolved = next;
+  }
+  return resolved;
 }

@@ -16,7 +16,6 @@ val coreAbis =
 android {
     namespace = "com.follow.clash.core"
     compileSdk = libs.versions.compileSdk.get().toInt()
-    ndkVersion = libs.versions.ndkVersion.get()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
@@ -26,10 +25,13 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+    val hasPrebuiltCore = coreAbis.all { file("src/main/jniLibs/$it/libcore.so").isFile }
+    if (!hasPrebuiltCore) {
+        externalNativeBuild {
+            cmake {
+                path("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
         }
     }
 
@@ -61,6 +63,9 @@ tasks.matching { nativeTaskPattern.containsMatchIn(it.name) }.configureEach {
 }
 
 gradle.taskGraph.whenReady {
+    if (coreAbis.all { file("src/main/jniLibs/$it/libcore.so").isFile }) {
+        return@whenReady
+    }
     val nativeTask =
         allTasks.firstOrNull {
             it.path.startsWith("${project.path}:") && nativeTaskPattern.containsMatchIn(it.name)
